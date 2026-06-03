@@ -101,10 +101,10 @@ export default function RepasTab({ items, onAdd, onUpdate, onDelete }: RepasTabP
     <div className="space-y-6" id="repas-tab-root">
       {/* Sélecteur de jour de la semaine pour filtrer */}
       <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between border-b border-gray-100 pb-4">
-        <div className="flex flex-wrap gap-1.5 bg-gray-100 p-1.5 rounded-xl max-w-full overflow-x-auto">
+        <div className="flex flex-nowrap gap-1.5 bg-gray-100 p-1.5 rounded-xl max-w-full overflow-x-auto scrollbar-none">
           <button
             onClick={() => setSelectedDayFilter('Tous')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex-shrink-0 whitespace-nowrap ${
               selectedDayFilter === 'Tous'
                 ? 'bg-blue-600 text-white shadow-sm'
                 : 'text-gray-600 hover:text-gray-900'
@@ -116,7 +116,7 @@ export default function RepasTab({ items, onAdd, onUpdate, onDelete }: RepasTabP
             <button
               key={d}
               onClick={() => setSelectedDayFilter(d)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex-shrink-0 whitespace-nowrap ${
                 selectedDayFilter === d
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'

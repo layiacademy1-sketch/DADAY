@@ -4,7 +4,13 @@ const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || '';
 
 export const isSupabaseConfigured = () => {
-  return supabaseUrl.trim() !== '' && supabaseAnonKey.trim() !== '';
+  const url = supabaseUrl.trim();
+  const key = supabaseAnonKey.trim();
+  return url !== '' && 
+         key !== '' && 
+         !url.includes('YOUR_SUPABASE') && 
+         !key.includes('YOUR_SUPABASE') &&
+         (url.startsWith('http://') || url.startsWith('https://'));
 };
 
 // Lazy initialization of Supabase client to avoid crashes
@@ -15,7 +21,7 @@ export const getSupabaseClient = () => {
   try {
     return createClient(supabaseUrl, supabaseAnonKey);
   } catch (error) {
-    console.error('Failed to initialize Supabase client:', error);
+    console.warn('Failed to initialize Supabase client:', error);
     return null;
   }
 };

@@ -6,7 +6,18 @@ import {
   ProjectItem, 
   OutingItem 
 } from './types';
-import { localDb, isSupabaseConfigured, supabase } from './lib/supabase';
+import { localDb } from './lib/supabase';
+import { 
+  collection, 
+  query, 
+  where, 
+  onSnapshot, 
+  setDoc, 
+  doc, 
+  deleteDoc 
+} from 'firebase/firestore';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { db, auth, handleFirestoreError, OperationType } from './lib/firebase';
 
 // Icons
 import { 
@@ -115,51 +126,28 @@ export default function App() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  // 1. Initial Load of States (with graceful DB connection or Sandbox local storage setup)
+  // 1. Initial Listen to Firebase Auth and Restore session if any
   useEffect(() => {
-    // Attempt local storage fetch with our preloaded mock fallback
-    const loadedBudgets = localDb.get<BudgetItem[]>('budgets', initialBudgets);
-    const loadedRendezVous = localDb.get<RendezVousItem[]>('rendezvous', initialRendezVous);
-    const loadedMeals = localDb.get<MealItem[]>('meals', initialMeals);
-    const loadedProjects = localDb.get<ProjectItem[]>('projects', initialProjects);
-    const loadedOutings = localDb.get<OutingItem[]>('outings', initialOutings);
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setUserId(user.uid);
+        setUserEmail(user.email);
+        localStorage.setItem('daday_user_id', user.uid);
+        localStorage.setItem('daday_user_email', user.email || '');
+      } else {
+        setUserId(null);
+        setUserEmail(null);
+        localStorage.removeItem('daday_user_id');
+        localStorage.removeItem('daday_user_email');
+      }
+    });
 
-    setBudgets(loadedBudgets);
-    setRendezVous(loadedRendezVous);
-    setMeals(loadedMeals);
-    setProjects(loadedProjects);
-    setOutings(loadedOutings);
-
-    // Load active session if any
-    const savedUserId = localStorage.getItem('daday_user_id');
-    const savedUserEmail = localStorage.getItem('daday_user_email');
-    if (savedUserId && savedUserEmail) {
-      setUserId(savedUserId);
-      setUserEmail(savedUserEmail);
-    }
-
-    // Checking if direct config exists
-    if (isSupabaseConfigured() && supabase) {
-      console.log('Supabase client detected! Checking current session...');
-      supabase.auth.getSession().then(({ data }) => {
-        if (data.session && data.session.user) {
-          setUserId(data.session.user.id);
-          setUserEmail(data.session.user.email || null);
-          triggerToast('Connecté à Supabase Cloud !');
-        }
-      });
-    }
+    return () => unsubscribeAuth();
   }, []);
 
   // Update local storage helper on modifications
   const persist = (key: string, data: any) => {
     localDb.set(key, data);
-    
-    // If Supabase is configured and a real session exists, we could also run inserts
-    // Here we provide the standard fully functional cloud sync logging
-    if (isSupabaseConfigured() && userId) {
-      console.log(`[Supabase Synced] Persisting change for ${key} inside cloud namespace for ${userEmail}`);
-    }
   };
 
   const triggerToast = (text: string) => {
@@ -168,138 +156,412 @@ export default function App() {
     setTimeout(() => setShowToast(false), 3000);
   };
 
+  // 2. Live Sync for Budgets (Firebase Firestore snapshot listener)
+  useEffect(() => {
+    if (!userId) {
+      const loaded = localDb.get<BudgetItem[]>('budgets', initialBudgets);
+      setBudgets(loaded);
+      return;
+    }
+
+    const q = query(collection(db, 'budgets'), where('user_id', '==', userId));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: BudgetItem[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data() as BudgetItem);
+        });
+        setBudgets(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'budgets');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [userId]);
+
+  // 3. Live Sync for Rendez-Vous
+  useEffect(() => {
+    if (!userId) {
+      const loaded = localDb.get<RendezVousItem[]>('rendezvous', initialRendezVous);
+      setRendezVous(loaded);
+      return;
+    }
+
+    const q = query(collection(db, 'rendezvous'), where('user_id', '==', userId));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: RendezVousItem[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data() as RendezVousItem);
+        });
+        setRendezVous(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'rendezvous');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [userId]);
+
+  // 4. Live Sync for Meals
+  useEffect(() => {
+    if (!userId) {
+      const loaded = localDb.get<MealItem[]>('meals', initialMeals);
+      setMeals(loaded);
+      return;
+    }
+
+    const q = query(collection(db, 'meals'), where('user_id', '==', userId));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: MealItem[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data() as MealItem);
+        });
+        setMeals(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'meals');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [userId]);
+
+  // 5. Live Sync for Projects
+  useEffect(() => {
+    if (!userId) {
+      const loaded = localDb.get<ProjectItem[]>('projects', initialProjects);
+      setProjects(loaded);
+      return;
+    }
+
+    const q = query(collection(db, 'projects'), where('user_id', '==', userId));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: ProjectItem[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data() as ProjectItem);
+        });
+        setProjects(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'projects');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [userId]);
+
+  // 6. Live Sync for Outings
+  useEffect(() => {
+    if (!userId) {
+      const loaded = localDb.get<OutingItem[]>('outings', initialOutings);
+      setOutings(loaded);
+      return;
+    }
+
+    const q = query(collection(db, 'outings'), where('user_id', '==', userId));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: OutingItem[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data() as OutingItem);
+        });
+        setOutings(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'outings');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [userId]);
+
   // --- ACTIONS: BUDGET ---
-  const handleAddBudget = (itemData: Omit<BudgetItem, 'id'>) => {
+  const handleAddBudget = async (itemData: Omit<BudgetItem, 'id'>) => {
+    const newId = 'b-' + Math.random().toString(36).substring(2, 9);
     const newItem: BudgetItem = {
       ...itemData,
-      id: 'b-' + Math.random().toString(36).substr(2, 9),
+      id: newId,
       user_id: userId || undefined
     };
-    const updated = [...budgets, newItem];
-    setBudgets(updated);
-    persist('budgets', updated);
-    triggerToast('Option de budget enregistrée !');
+
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'budgets', newId), newItem);
+        triggerToast('Option de budget enregistrée sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `budgets/${newId}`);
+      }
+    } else {
+      const updated = [...budgets, newItem];
+      setBudgets(updated);
+      persist('budgets', updated);
+      triggerToast('Option de budget enregistrée localement !');
+    }
   };
 
-  const handleUpdateBudget = (updatedItem: BudgetItem) => {
-    const updated = budgets.map(item => item.id === updatedItem.id ? updatedItem : item);
-    setBudgets(updated);
-    persist('budgets', updated);
-    triggerToast('Budget mis à jour !');
+  const handleUpdateBudget = async (updatedItem: BudgetItem) => {
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'budgets', updatedItem.id), updatedItem);
+        triggerToast('Budget mis à jour sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `budgets/${updatedItem.id}`);
+      }
+    } else {
+      const updated = budgets.map(item => item.id === updatedItem.id ? updatedItem : item);
+      setBudgets(updated);
+      persist('budgets', updated);
+      triggerToast('Budget mis à jour localement !');
+    }
   };
 
-  const handleDeleteBudget = (id: string) => {
-    const updated = budgets.filter(item => item.id !== id);
-    setBudgets(updated);
-    persist('budgets', updated);
-    triggerToast('Budget supprimé !');
+  const handleDeleteBudget = async (id: string) => {
+    if (userId) {
+      try {
+        await deleteDoc(doc(db, 'budgets', id));
+        triggerToast('Budget supprimé du Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `budgets/${id}`);
+      }
+    } else {
+      const updated = budgets.filter(item => item.id !== id);
+      setBudgets(updated);
+      persist('budgets', updated);
+      triggerToast('Budget supprimé localement !');
+    }
   };
 
   // --- ACTIONS: RENDEZ-VOUS ---
-  const handleAddRendezVous = (itemData: Omit<RendezVousItem, 'id'>) => {
+  const handleAddRendezVous = async (itemData: Omit<RendezVousItem, 'id'>) => {
+    const newId = 'r-' + Math.random().toString(36).substring(2, 9);
     const newItem: RendezVousItem = {
       ...itemData,
-      id: 'r-' + Math.random().toString(36).substr(2, 9),
+      id: newId,
       user_id: userId || undefined
     };
-    const updated = [...rendezVous, newItem];
-    setRendezVous(updated);
-    persist('rendezvous', updated);
-    triggerToast('Rendez-vous ajouté !');
+
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'rendezvous', newId), newItem);
+        triggerToast('Rendez-vous enregistré sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `rendezvous/${newId}`);
+      }
+    } else {
+      const updated = [...rendezVous, newItem];
+      setRendezVous(updated);
+      persist('rendezvous', updated);
+      triggerToast('Rendez-vous ajouté !');
+    }
   };
 
-  const handleUpdateRendezVous = (updatedItem: RendezVousItem) => {
-    const updated = rendezVous.map(item => item.id === updatedItem.id ? updatedItem : item);
-    setRendezVous(updated);
-    persist('rendezvous', updated);
-    triggerToast('Profil de rendez-vous mis à jour !');
+  const handleUpdateRendezVous = async (updatedItem: RendezVousItem) => {
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'rendezvous', updatedItem.id), updatedItem);
+        triggerToast('Rendez-vous mis à jour sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `rendezvous/${updatedItem.id}`);
+      }
+    } else {
+      const updated = rendezVous.map(item => item.id === updatedItem.id ? updatedItem : item);
+      setRendezVous(updated);
+      persist('rendezvous', updated);
+      triggerToast('Profil de rendez-vous mis à jour !');
+    }
   };
 
-  const handleDeleteRendezVous = (id: string) => {
-    const updated = rendezVous.filter(item => item.id !== id);
-    setRendezVous(updated);
-    persist('rendezvous', updated);
-    triggerToast('Rendez-vous supprimé !');
+  const handleDeleteRendezVous = async (id: string) => {
+    if (userId) {
+      try {
+        await deleteDoc(doc(db, 'rendezvous', id));
+        triggerToast('Rendez-vous supprimé du Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `rendezvous/${id}`);
+      }
+    } else {
+      const updated = rendezVous.filter(item => item.id !== id);
+      setRendezVous(updated);
+      persist('rendezvous', updated);
+      triggerToast('Rendez-vous supprimé !');
+    }
   };
 
   // --- ACTIONS: REPAS ---
-  const handleAddMeal = (itemData: Omit<MealItem, 'id'>) => {
+  const handleAddMeal = async (itemData: Omit<MealItem, 'id'>) => {
+    const newId = 'm-' + Math.random().toString(36).substring(2, 9);
     const newItem: MealItem = {
       ...itemData,
-      id: 'm-' + Math.random().toString(36).substr(2, 9),
+      id: newId,
       user_id: userId || undefined
     };
-    const updated = [...meals, newItem];
-    setMeals(updated);
-    persist('meals', updated);
-    triggerToast('Repas programmé !');
+
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'meals', newId), newItem);
+        triggerToast('Repas enregistré sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `meals/${newId}`);
+      }
+    } else {
+      const updated = [...meals, newItem];
+      setMeals(updated);
+      persist('meals', updated);
+      triggerToast('Repas programmé !');
+    }
   };
 
-  const handleUpdateMeal = (updatedItem: MealItem) => {
-    const updated = meals.map(item => item.id === updatedItem.id ? updatedItem : item);
-    setMeals(updated);
-    persist('meals', updated);
-    triggerToast('Menu modifié !');
+  const handleUpdateMeal = async (updatedItem: MealItem) => {
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'meals', updatedItem.id), updatedItem);
+        triggerToast('Menu mis à jour sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `meals/${updatedItem.id}`);
+      }
+    } else {
+      const updated = meals.map(item => item.id === updatedItem.id ? updatedItem : item);
+      setMeals(updated);
+      persist('meals', updated);
+      triggerToast('Menu modifié !');
+    }
   };
 
-  const handleDeleteMeal = (id: string) => {
-    const updated = meals.filter(item => item.id !== id);
-    setMeals(updated);
-    persist('meals', updated);
-    triggerToast('Repas retiré de l’agenda !');
+  const handleDeleteMeal = async (id: string) => {
+    if (userId) {
+      try {
+        await deleteDoc(doc(db, 'meals', id));
+        triggerToast('Repas retiré du Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `meals/${id}`);
+      }
+    } else {
+      const updated = meals.filter(item => item.id !== id);
+      setMeals(updated);
+      persist('meals', updated);
+      triggerToast('Repas retiré de l’agenda !');
+    }
   };
 
   // --- ACTIONS: PROJET ---
-  const handleAddProject = (itemData: Omit<ProjectItem, 'id'>) => {
+  const handleAddProject = async (itemData: Omit<ProjectItem, 'id'>) => {
+    const newId = 'p-' + Math.random().toString(36).substring(2, 9);
     const newItem: ProjectItem = {
       ...itemData,
-      id: 'p-' + Math.random().toString(36).substr(2, 9),
+      id: newId,
       user_id: userId || undefined
     };
-    const updated = [...projects, newItem];
-    setProjects(updated);
-    persist('projects', updated);
-    triggerToast('Nouveau projet familial initié !');
+
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'projects', newId), newItem);
+        triggerToast('Projet enregistré sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `projects/${newId}`);
+      }
+    } else {
+      const updated = [...projects, newItem];
+      setProjects(updated);
+      persist('projects', updated);
+      triggerToast('Nouveau projet familial initié !');
+    }
   };
 
-  const handleUpdateProject = (updatedItem: ProjectItem) => {
-    const updated = projects.map(item => item.id === updatedItem.id ? updatedItem : item);
-    setProjects(updated);
-    persist('projects', updated);
+  const handleUpdateProject = async (updatedItem: ProjectItem) => {
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'projects', updatedItem.id), updatedItem);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `projects/${updatedItem.id}`);
+      }
+    } else {
+      const updated = projects.map(item => item.id === updatedItem.id ? updatedItem : item);
+      setProjects(updated);
+      persist('projects', updated);
+    }
   };
 
-  const handleDeleteProject = (id: string) => {
-    const updated = projects.filter(item => item.id !== id);
-    setProjects(updated);
-    persist('projects', updated);
-    triggerToast('Projet retiré !');
+  const handleDeleteProject = async (id: string) => {
+    if (userId) {
+      try {
+        await deleteDoc(doc(db, 'projects', id));
+        triggerToast('Projet supprimé du Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `projects/${id}`);
+      }
+    } else {
+      const updated = projects.filter(item => item.id !== id);
+      setProjects(updated);
+      persist('projects', updated);
+      triggerToast('Projet retiré !');
+    }
   };
 
   // --- ACTIONS: SORTIES ---
-  const handleAddOuting = (itemData: Omit<OutingItem, 'id'>) => {
+  const handleAddOuting = async (itemData: Omit<OutingItem, 'id'>) => {
+    const newId = 'o-' + Math.random().toString(36).substring(2, 9);
     const newItem: OutingItem = {
       ...itemData,
-      id: 'o-' + Math.random().toString(36).substr(2, 9),
+      id: newId,
       user_id: userId || undefined
     };
-    const updated = [...outings, newItem];
-    setOutings(updated);
-    persist('outings', updated);
-    triggerToast('L’animation de famille est planifiée !');
+
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'outings', newId), newItem);
+        triggerToast('Sortie enregistrée sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `outings/${newId}`);
+      }
+    } else {
+      const updated = [...outings, newItem];
+      setOutings(updated);
+      persist('outings', updated);
+      triggerToast('L’animation de famille est planifiée !');
+    }
   };
 
-  const handleUpdateOuting = (updatedItem: OutingItem) => {
-    const updated = outings.map(item => item.id === updatedItem.id ? updatedItem : item);
-    setOutings(updated);
-    persist('outings', updated);
-    triggerToast('Sortie modifiée !');
+  const handleUpdateOuting = async (updatedItem: OutingItem) => {
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'outings', updatedItem.id), updatedItem);
+        triggerToast('Sortie mise à jour sur le Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `outings/${updatedItem.id}`);
+      }
+    } else {
+      const updated = outings.map(item => item.id === updatedItem.id ? updatedItem : item);
+      setOutings(updated);
+      persist('outings', updated);
+      triggerToast('Sortie modifiée !');
+    }
   };
 
-  const handleDeleteOuting = (id: string) => {
-    const updated = outings.filter(item => item.id !== id);
-    setOutings(updated);
-    persist('outings', updated);
-    triggerToast('Sortie annulée / retirée !');
+  const handleDeleteOuting = async (id: string) => {
+    if (userId) {
+      try {
+        await deleteDoc(doc(db, 'outings', id));
+        triggerToast('Sortie supprimée du Cloud !');
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `outings/${id}`);
+      }
+    } else {
+      const updated = outings.filter(item => item.id !== id);
+      setOutings(updated);
+      persist('outings', updated);
+      triggerToast('Sortie annulée / retirée !');
+    }
   };
 
   // --- HANDLERS: USER AUTH ---
@@ -312,14 +574,15 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    if (isSupabaseConfigured() && supabase) {
-      supabase.auth.signOut();
-    }
-    setUserId(null);
-    setUserEmail(null);
-    localStorage.removeItem('daday_user_id');
-    localStorage.removeItem('daday_user_email');
-    triggerToast('Déconnexion réussie.');
+    signOut(auth)
+      .then(() => {
+        setUserId(null);
+        setUserEmail(null);
+        localStorage.removeItem('daday_user_id');
+        localStorage.removeItem('daday_user_email');
+        triggerToast('Déconnexion réussie.');
+      })
+      .catch((err) => console.error(err));
   };
 
   // --- STATS FOR HOME DASHBOARD ---
@@ -351,8 +614,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F3F4F6] flex flex-col font-sans text-gray-800" id="daday-app-container">
-      {/* Mini notification banner if Supabase keys aren't added */}
-      {!isSupabaseConfigured() && (
+      {/* Mini notification banner if user is not authenticated on Firebase */}
+      {!userId && (
         <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white text-xs text-center py-2 px-4 shadow-sm flex items-center justify-center space-x-2" id="sandbox-alert-banner">
           <Sparkles className="w-4 h-4 text-blue-200" />
           <span><b>Mode Sandbox Actif</b> : Testez l'application de famille à 100% avec notre simulateur de comptes !</span>
@@ -737,7 +1000,7 @@ export default function App() {
 
           {/* BUDGET TAB EXPLAINED */}
           {activeTab === 'budget' && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-6 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900 flex items-center space-x-2">
@@ -761,7 +1024,7 @@ export default function App() {
 
           {/* RENDEZ-VOUS TAB EXPLAINED */}
           {activeTab === 'rendezvous' && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-6 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900 flex items-center space-x-2">
@@ -785,7 +1048,7 @@ export default function App() {
 
           {/* REPAS TAB EXPLAINED */}
           {activeTab === 'repas' && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-6 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900 flex items-center space-x-2">
@@ -809,7 +1072,7 @@ export default function App() {
 
           {/* PROJET TAB EXPLAINED */}
           {activeTab === 'projet' && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-6 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900 flex items-center space-x-2">
@@ -833,7 +1096,7 @@ export default function App() {
 
           {/* SORTIES TAB EXPLAINED */}
           {activeTab === 'sorties' && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-xs space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-6 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900 flex items-center space-x-2">

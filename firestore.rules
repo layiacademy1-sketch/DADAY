@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net: deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ID validation to block ID poisoning
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // 1. Budget Rule Validation Helpers
+    function isValidBudgetItem(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.category is string && (data.category == 'prelevement' || data.category == 'facture' || data.category == 'dette')
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.amount is number && data.amount >= 0
+        && data.date is string && data.date.size() <= 64
+        && data.description is string && data.description.size() <= 500
+        && data.paid is bool
+        && (data.get('user_id', null) == null || data.user_id is string);
+    }
+
+    // 2. RendezVous Rule Validation Helpers
+    function isValidRendezVousItem(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 150
+        && data.date is string && data.date.size() <= 64
+        && data.hour is string && data.hour.size() <= 16
+        && data.location is string && data.location.size() <= 200
+        && data.description is string && data.description.size() <= 500
+        && data.person is string && data.person.size() <= 100
+        && data.reminder is string && data.reminder.size() <= 100
+        && data.status is string && (data.status == 'upcoming' || data.status == 'completed' || data.status == 'canceled')
+        && (data.get('user_id', null) == null || data.user_id is string);
+    }
+
+    // 3. Meal Rule Validation Helpers
+    function isValidMealItem(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.day is string && data.day.size() <= 32
+        && data.mealType is string && (data.mealType == 'breakfast' || data.mealType == 'lunch' || data.mealType == 'dinner')
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 150
+        && data.ingredients is string && data.ingredients.size() <= 1000
+        && data.note is string && data.note.size() <= 1000
+        && (data.get('user_id', null) == null || data.user_id is string);
+    }
+
+    // 4. Project Rule Validation Helpers
+    function isValidProjectItem(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 150
+        && data.description is string && data.description.size() <= 1000
+        && data.startDate is string && data.startDate.size() <= 64
+        && data.endDate is string && data.endDate.size() <= 64
+        && data.priority is string && (data.priority == 'low' || data.priority == 'medium' || data.priority == 'high')
+        && data.status is string && (data.status == 'todo' || data.status == 'inprogress' || data.status == 'completed')
+        && data.tasks is list && data.tasks.size() <= 50
+        && (data.get('user_id', null) == null || data.user_id is string);
+    }
+
+    // 5. Outing Rule Validation Helpers
+    function isValidOutingItem(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 150
+        && data.date is string && data.date.size() <= 64
+        && data.hour is string && data.hour.size() <= 16
+        && data.location is string && data.location.size() <= 200
+        && data.budget is number && data.budget >= 0
+        && data.participants is string && data.participants.size() <= 300
+        && data.note is string && data.note.size() <= 1000
+        && data.status is string && (data.status == 'planned' || data.status == 'done' || data.status == 'canceled')
+        && (data.get('user_id', null) == null || data.user_id is string);
+    }
+
+    // Budgets rules
+    match /budgets/{budgetId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(budgetId) && isValidBudgetItem(incoming()) && incoming().user_id == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(budgetId) && isValidBudgetItem(incoming()) && existing().user_id == request.auth.uid && incoming().user_id == request.auth.uid;
+      allow delete: if isSignedIn() && existing().user_id == request.auth.uid;
+    }
+
+    // Rendezvous rules
+    match /rendezvous/{rendezvousId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(rendezvousId) && isValidRendezVousItem(incoming()) && incoming().user_id == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(rendezvousId) && isValidRendezVousItem(incoming()) && existing().user_id == request.auth.uid && incoming().user_id == request.auth.uid;
+      allow delete: if isSignedIn() && existing().user_id == request.auth.uid;
+    }
+
+    // Meals rules
+    match /meals/{mealId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(mealId) && isValidMealItem(incoming()) && incoming().user_id == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(mealId) && isValidMealItem(incoming()) && existing().user_id == request.auth.uid && incoming().user_id == request.auth.uid;
+      allow delete: if isSignedIn() && existing().user_id == request.auth.uid;
+    }
+
+    // Projects rules
+    match /projects/{projectId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(projectId) && isValidProjectItem(incoming()) && incoming().user_id == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(projectId) && isValidProjectItem(incoming()) && existing().user_id == request.auth.uid && incoming().user_id == request.auth.uid;
+      allow delete: if isSignedIn() && existing().user_id == request.auth.uid;
+    }
+
+    // Outings rules
+    match /outings/{outingId} {
+      allow get, list: if isSignedIn() && (resource == null || resource.data.user_id == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(outingId) && isValidOutingItem(incoming()) && incoming().user_id == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(outingId) && isValidOutingItem(incoming()) && existing().user_id == request.auth.uid && incoming().user_id == request.auth.uid;
+      allow delete: if isSignedIn() && existing().user_id == request.auth.uid;
+    }
+  }
+}

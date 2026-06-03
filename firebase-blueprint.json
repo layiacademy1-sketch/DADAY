@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "BudgetItem": {
+      "title": "BudgetItem",
+      "description": "Un élément de budget familial (prélèvement, facture, dette)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string", "enum": ["prelevement", "facture", "dette"] },
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string" },
+        "description": { "type": "string" },
+        "paid": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "user_id": { "type": "string" }
+      },
+      "required": ["id", "category", "name", "amount", "date", "paid"]
+    },
+    "RendezVousItem": {
+      "title": "RendezVousItem",
+      "description": "Un rendez-vous planifié par un membre de la famille",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "hour": { "type": "string" },
+        "location": { "type": "string" },
+        "description": { "type": "string" },
+        "person": { "type": "string" },
+        "reminder": { "type": "string" },
+        "status": { "type": "string", "enum": ["upcoming", "completed", "canceled"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "user_id": { "type": "string" }
+      },
+      "required": ["id", "title", "date", "hour", "person", "status"]
+    },
+    "MealItem": {
+      "title": "MealItem",
+      "description": "Un repas programmé pour un jour de la semaine",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "day": { "type": "string" },
+        "mealType": { "type": "string", "enum": ["breakfast", "lunch", "dinner"] },
+        "name": { "type": "string" },
+        "ingredients": { "type": "string" },
+        "note": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "user_id": { "type": "string" }
+      },
+      "required": ["id", "day", "mealType", "name"]
+    },
+    "ProjectTask": {
+      "title": "ProjectTask",
+      "description": "Une sous-tâche d'un projet familial",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "completed": { "type": "boolean" }
+      },
+      "required": ["id", "title", "completed"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "Un projet de rénovation ou d'organisation de la famille",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["todo", "inprogress", "completed"] },
+        "tasks": {
+          "type": "array",
+          "items": { "type": "object", "$ref": "ProjectTask" }
+        },
+        "created_at": { "type": "string", "format": "date-time" },
+        "user_id": { "type": "string" }
+      },
+      "required": ["id", "name", "startDate", "endDate", "priority", "status", "tasks"]
+    },
+    "OutingItem": {
+      "title": "OutingItem",
+      "description": "Une sortie ou un loisir familial planifié ou réalisé",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "hour": { "type": "string" },
+        "location": { "type": "string" },
+        "budget": { "type": "number" },
+        "participants": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["planned", "done", "canceled"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "user_id": { "type": "string" }
+      },
+      "required": ["id", "name", "date", "hour", "status"]
+    }
+  },
+  "firestore": {
+    "/budgets/{budgetId}": {
+      "schema": "BudgetItem",
+      "description": "Collection des dépenses, prélèvements, factures et dettes"
+    },
+    "/rendezvous/{rendezvousId}": {
+      "schema": "RendezVousItem",
+      "description": "Agenda des rendez-vous familiaux"
+    },
+    "/meals/{mealId}": {
+      "schema": "MealItem",
+      "description": "Semainier des menus de la maison"
+    },
+    "/projects/{projectId}": {
+      "schema": "ProjectItem",
+      "description": "Projets de la famille"
+    },
+    "/outings/{outingId}": {
+      "schema": "OutingItem",
+      "description": "Sorties et loisirs"
+    }
+  }
+}

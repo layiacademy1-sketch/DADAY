@@ -88,55 +88,55 @@ export default function BudgetTab({ items, onAdd, onUpdate, onDelete }: BudgetTa
   return (
     <div className="space-y-6" id="budget-tab-root">
       {/* Résumé Global */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4" id="budget-summary-grid">
-        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-4">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-            <Landmark className="w-6 h-6" />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4" id="budget-summary-grid">
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-3 sm:space-x-4">
+          <div className="p-2 sm:p-3 bg-blue-50 text-blue-600 rounded-xl flex-shrink-0">
+            <Landmark className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Prélèvements</p>
-            <p className="text-lg font-bold text-gray-900">{totalPrelevements.toFixed(2)} €</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-4">
-          <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-            <FileText className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Factures</p>
-            <p className="text-lg font-bold text-gray-900">{totalFactures.toFixed(2)} €</p>
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-xs text-gray-500 font-medium truncate">Prélèvements</p>
+            <p className="text-sm sm:text-lg font-bold text-gray-900 truncate">{totalPrelevements.toFixed(2)} €</p>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-4">
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
-            <CreditCard className="w-6 h-6" />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-3 sm:space-x-4">
+          <div className="p-2 sm:p-3 bg-indigo-50 text-indigo-600 rounded-xl flex-shrink-0">
+            <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Dettes</p>
-            <p className="text-lg font-bold text-gray-900">{totalDettes.toFixed(2)} €</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-4">
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Déjà Payé</p>
-            <p className="text-lg font-bold text-emerald-700">{alreadyPaid.toFixed(2)} €</p>
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-xs text-gray-500 font-medium truncate">Factures</p>
+            <p className="text-sm sm:text-lg font-bold text-gray-900 truncate">{totalFactures.toFixed(2)} €</p>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-blue-600 to-blue-700 p-4 rounded-2xl shadow-md text-white flex items-center space-x-4">
-          <div className="p-3 bg-white/10 rounded-xl">
-            <PieChart className="w-6 h-6 text-white" />
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-3 sm:space-x-4">
+          <div className="p-2 sm:p-3 bg-amber-50 text-amber-600 rounded-xl flex-shrink-0">
+            <CreditCard className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <p className="text-xs text-blue-100 font-medium">À Payer / Reste</p>
-            <p className="text-lg font-bold">{totalToPay.toFixed(2)} €</p>
-            <p className="text-[10px] text-blue-200">Reste: {remainingToPay.toFixed(2)} €</p>
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-xs text-gray-500 font-medium truncate">Dettes</p>
+            <p className="text-sm sm:text-lg font-bold text-gray-900 truncate">{totalDettes.toFixed(2)} €</p>
+          </div>
+        </div>
+
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center space-x-3 sm:space-x-4">
+          <div className="p-2 sm:p-3 bg-emerald-50 text-emerald-600 rounded-xl flex-shrink-0">
+            <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-xs text-gray-500 font-medium truncate">Déjà Payé</p>
+            <p className="text-sm sm:text-lg font-bold text-emerald-700 truncate">{alreadyPaid.toFixed(2)} €</p>
+          </div>
+        </div>
+
+        <div className="col-span-2 md:col-span-2 lg:col-span-1 bg-gradient-to-br from-blue-600 to-blue-700 p-3 sm:p-4 rounded-2xl shadow-md text-white flex items-center space-x-3 sm:space-x-4">
+          <div className="p-2 sm:p-3 bg-white/10 rounded-xl flex-shrink-0">
+            <PieChart className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] sm:text-xs text-blue-100 font-medium truncate">À Payer / Reste</p>
+            <p className="text-sm sm:text-lg font-bold truncate">{totalToPay.toFixed(2)} €</p>
+            <p className="text-[9px] sm:text-[10px] text-blue-200 truncate">Reste: {remainingToPay.toFixed(2)} €</p>
           </div>
         </div>
       </div>
@@ -289,83 +289,150 @@ export default function BudgetTab({ items, onAdd, onUpdate, onDelete }: BudgetTa
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100">
-              <thead className="bg-gray-50/50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">État</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nom</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Description</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date d'échéance</th>
-                  <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Montant</th>
-                  <th className="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-100">
-                {filteredItems.map(item => (
-                  <tr key={item.id} className="hover:bg-gray-50/50 transition-all">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <button
-                        onClick={() => togglePaid(item)}
-                        className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-all ${
-                          item.paid
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100/50'
-                        }`}
-                      >
-                        {item.paid ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Payé</span>
-                          </>
-                        ) : (
-                          <>
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Non payé</span>
-                          </>
-                        )}
-                      </button>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm font-semibold text-gray-900">{item.name}</span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="text-sm text-gray-500 max-w-xs truncate">{item.description || '—'}</p>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-gray-600">
-                        {new Date(item.date).toLocaleDateString('fr-FR', {
-                          year: 'numeric',
-                          month: 'short',
+          <div>
+            {/* Mobile View: Cards */}
+            <div className="block md:hidden divide-y divide-gray-100" id="budget-mobile-list">
+              {filteredItems.map(item => (
+                <div key={item.id} className="p-4 flex flex-col space-y-3">
+                  <div className="flex justify-between items-start gap-4">
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-gray-950 truncate">{item.name}</h4>
+                      {item.description && (
+                        <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.description}</p>
+                      )}
+                      <p className="text-[10px] text-gray-400 mt-2 font-medium">
+                        Échéance : {new Date(item.date).toLocaleDateString('fr-FR', {
                           day: 'numeric',
+                          month: 'short',
+                          year: 'numeric'
                         })}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right">
-                      <span className="text-sm font-bold text-gray-900">{item.amount.toFixed(2)} €</span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                      <div className="flex justify-center space-x-2">
-                        <button
-                          onClick={() => handleOpenEdit(item)}
-                          className="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-all"
-                          title="Modifier"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => onDelete(item.id)}
-                          className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-all"
-                          title="Supprimer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+                      </p>
+                    </div>
+                    <span className="text-base font-bold text-gray-900 whitespace-nowrap">{item.amount.toFixed(2)} €</span>
+                  </div>
+
+                  <div className="flex justify-between items-center pt-1">
+                    <button
+                      onClick={() => togglePaid(item)}
+                      className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all border ${
+                        item.paid
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-250'
+                          : 'bg-rose-50 text-rose-700 border-rose-250 hover:bg-rose-100/50'
+                      }`}
+                    >
+                      {item.paid ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Payé</span>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Non payé</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center space-x-3">
+                      <button
+                        onClick={() => handleOpenEdit(item)}
+                        className="p-2 text-gray-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-all"
+                        title="Modifier"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => onDelete(item.id)}
+                        className="p-2 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-all"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop View: Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-100">
+                <thead className="bg-gray-50/50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">État</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nom</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Description</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date d'échéance</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Montant</th>
+                    <th className="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-100">
+                  {filteredItems.map(item => (
+                    <tr key={item.id} className="hover:bg-gray-50/50 transition-all">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <button
+                          onClick={() => togglePaid(item)}
+                          className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-all ${
+                            item.paid
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100/50'
+                          }`}
+                        >
+                          {item.paid ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Payé</span>
+                            </>
+                          ) : (
+                            <>
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Non payé</span>
+                            </>
+                          )}
+                        </button>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm font-semibold text-gray-900">{item.name}</span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-sm text-gray-500 max-w-xs truncate">{item.description || '—'}</p>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm text-gray-600">
+                          {new Date(item.date).toLocaleDateString('fr-FR', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                        <span className="text-sm font-bold text-gray-900">{item.amount.toFixed(2)} €</span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                        <div className="flex justify-center space-x-2">
+                          <button
+                            onClick={() => handleOpenEdit(item)}
+                            className="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-all"
+                            title="Modifier"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => onDelete(item.id)}
+                            className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-all"
+                            title="Supprimer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
