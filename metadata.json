@@ -1,0 +1,6 @@
+{
+  "name": "DADAY",
+  "description": "Application moderne de planification et d'organisation pour toute la famille. Gérez votre budget, rendez-vous, repas, projets et sorties.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
